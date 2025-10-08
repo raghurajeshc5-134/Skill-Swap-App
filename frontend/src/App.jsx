@@ -9,10 +9,13 @@ import Login from './pages/Login';
 import Register from './pages/Register';
 import Dashboard from './pages/Dashboard';
 import Explore from './pages/Explore';
-import Profile from './pages/Profile';
 import Booking from './pages/Booking';
 import Messages from './pages/Messages';
 import Reviews from './pages/Reviews';
+import Profile from './pages/Profile';
+import EditProfile from './pages/EditProfile'; // This file doesn't exist yet
+import Discover from './pages/Discover'; // This file doesn't exist yet
+import ProfileDetail from './components/ProfileDetail'; // Add this import
 import { Toaster } from 'react-hot-toast';
 
 function App() {
@@ -39,6 +42,22 @@ function App() {
               <Route path="/profile" element={
                 <ProtectedRoute>
                   <Profile />
+                </ProtectedRoute>
+              } />
+              {/* Add the ProfileDetail route */}
+              <Route path="/profile/:id" element={
+                <ProtectedRoute>
+                  <ProfileDetail />
+                </ProtectedRoute>
+              } />
+              <Route path="/edit-profile" element={
+                <ProtectedRoute>
+                  <EditProfile />
+                </ProtectedRoute>
+              } />
+              <Route path="/discover" element={
+                <ProtectedRoute>
+                  <Discover />
                 </ProtectedRoute>
               } />
               <Route path="/booking" element={

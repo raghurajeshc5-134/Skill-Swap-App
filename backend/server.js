@@ -5,6 +5,9 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const http = require('http');
 const socketIo = require('socket.io');
+const multer = require('multer');
+const path = require('path');
+const fs = require('fs');
 
 const app = express();
 
@@ -21,23 +24,49 @@ const io = socketIo(server, {
 app.use(cors());
 app.use(express.json());
 
+// Serve static files from uploads directory
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+
+// Ensure uploads directory exists
+const uploadsDir = path.join(__dirname, 'uploads/avatars');
+if (!fs.existsSync(uploadsDir)) {
+  fs.mkdirSync(uploadsDir, { recursive: true });
+}
+
+// Configure multer for avatar uploads
+const storage = multer.diskStorage({
+  destination: function (req, file, cb) {
+    cb(null, uploadsDir);
+  },
+  filename: function (req, file, cb) {
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+    cb(null, 'avatar-' + uniqueSuffix + path.extname(file.originalname));
+  }
+});
+
+const fileFilter = (req, file, cb) => {
+  if (file.mimetype.startsWith('image/')) {
+    cb(null, true);
+  } else {
+    cb(new Error('Only image files are allowed!'), false);
+  }
+};
+
+const upload = multer({
+  storage: storage,
+  fileFilter: fileFilter,
+  limits: {
+    fileSize: 5 * 1024 * 1024 // 5MB limit
+  }
+});
+
 // Connect to MongoDB
 mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/skillswap')
   .then(() => console.log('✅ MongoDB connected'))
   .catch(err => console.log('❌ MongoDB connection error:', err));
 
-// User Schema
-const userSchema = new mongoose.Schema({
-  name: { type: String, required: true },
-  email: { type: String, required: true, unique: true },
-  password: { type: String, required: true },
-  bio: { type: String, default: '' },
-  skills: { type: [String], default: [] },
-  location: { type: String, default: '' },
-  createdAt: { type: Date, default: Date.now }
-});
-
-const User = mongoose.model('User', userSchema);
+// Import User model
+const User = require('./models/User');
 
 // Register route
 app.post('/api/auth/register', async (req, res) => {
@@ -100,7 +129,7 @@ app.post('/api/auth/login', async (req, res) => {
     const { email, password } = req.body;
     console.log('🔐 Login attempt for:', email);
 
-    const user = await User.findOne({ email });
+    const user = await User.findOne({ email }).select('+password');
     if (!user) {
       return res.status(400).json({ 
         success: false, 
@@ -208,12 +237,76 @@ app.put('/api/users/:id', async (req, res) => {
   }
 });
 
+// Upload avatar endpoint
+app.put('/api/users/:id/avatar', upload.single('avatar'), async (req, res) => {
+  try {
+    const userId = req.params.id;
+    
+    console.log('📸 Avatar upload request for user:', userId);
+    console.log('File received:', req.file);
+    
+    if (!req.file) {
+      return res.status(400).json({
+        success: false,
+        message: 'No file uploaded'
+      });
+    }
+
+    // Validate MongoDB ID
+    if (!mongoose.Types.ObjectId.isValid(userId)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid user ID'
+      });
+    }
+
+    // Construct the avatar URL
+    const avatarUrl = `/uploads/avatars/${req.file.filename}`;
+
+    // Update user with new avatar
+    const updatedUser = await User.findByIdAndUpdate(
+      userId,
+      { $set: { avatar: avatarUrl } },
+      { new: true }
+    );
+
+    if (!updatedUser) {
+      return res.status(404).json({
+        success: false,
+        message: 'User not found'
+      });
+    }
+
+    console.log('✅ Avatar updated successfully:', avatarUrl);
+
+    res.json({
+      success: true,
+      message: 'Avatar uploaded successfully',
+      user: {
+        id: updatedUser._id,
+        name: updatedUser.name,
+        email: updatedUser.email,
+        bio: updatedUser.bio,
+        skills: updatedUser.skills,
+        location: updatedUser.location,
+        avatar: updatedUser.avatar
+      }
+    });
+
+  } catch (error) {
+    console.error('❌ Avatar upload error:', error);
+    res.status(500).json({
+      success: false,
+      message: error.message || 'Failed to upload avatar'
+    });
+  }
+});
+
 // Get user profile route - FIXED (REAL DATA FROM DATABASE)
 app.get('/api/users/:id', async (req, res) => {
   try {
     const userId = req.params.id;
     
-    // Validate MongoDB ID
     if (!mongoose.Types.ObjectId.isValid(userId)) {
       return res.status(400).json({
         success: false,
@@ -240,7 +333,8 @@ app.get('/api/users/:id', async (req, res) => {
         email: user.email,
         bio: user.bio,
         skills: user.skills,
-        location: user.location
+        location: user.location,
+        avatar: user.avatar
       }
     });
 
@@ -252,6 +346,10 @@ app.get('/api/users/:id', async (req, res) => {
     });
   }
 });
+
+// Import and use session routes
+const sessionRoutes = require('./routes/sessions');
+app.use('/api/sessions', sessionRoutes);
 
 // Other routes
 app.get('/api/test', (req, res) => {

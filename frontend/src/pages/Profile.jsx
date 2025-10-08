@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import axios from 'axios';
-import { User, MapPin, BookOpen, Target, Plus, Trash2, Star } from 'lucide-react';
+import { User, MapPin, BookOpen, Target, Plus, Trash2, Star, Camera, Upload } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 const Profile = () => {
@@ -18,11 +18,13 @@ const Profile = () => {
   });
   const [newSkillOffered, setNewSkillOffered] = useState({ skill: '', level: 'Intermediate', category: '' });
   const [newSkillNeeded, setNewSkillNeeded] = useState({ skill: '', level: 'Beginner', category: '' });
+  const [avatarFile, setAvatarFile] = useState(null);
+  const [avatarPreview, setAvatarPreview] = useState(null);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
 
   useEffect(() => {
     fetchProfile();
   }, [user]);
-
   const fetchProfile = async () => {
     try {
       const response = await axios.get(`/api/users/${user.id}`);
@@ -83,6 +85,57 @@ const Profile = () => {
     setFormData({ ...formData, skillsNeeded: updatedSkills });
   };
 
+  const handleAvatarChange = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      // Validate file type
+      if (!file.type.startsWith('image/')) {
+        toast.error('Please select an image file');
+        return;
+      }
+      // Validate file size (max 5MB)
+      if (file.size > 5 * 1024 * 1024) {
+        toast.error('Image size should be less than 5MB');
+        return;
+      }
+      setAvatarFile(file);
+      // Create preview
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setAvatarPreview(reader.result);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleAvatarUpload = async () => {
+    if (!avatarFile) {
+      toast.error('Please select an image first');
+      return;
+    }
+    
+    setUploadingAvatar(true);
+    try {
+      const formData = new FormData();
+      formData.append('avatar', avatarFile);
+      
+      const response = await axios.put(`/api/users/${user.id}/avatar`, formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data'
+        }
+      });
+      
+      setProfile(response.data.user);
+      setAvatarFile(null);
+      setAvatarPreview(null);
+      toast.success('Profile picture updated successfully!');
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Failed to upload profile picture');
+    } finally {
+      setUploadingAvatar(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -98,11 +151,24 @@ const Profile = () => {
           {/* Profile Header */}
           <div className="bg-gradient-to-r from-primary-blue to-primary-teal p-8 text-white">
             <div className="flex items-center space-x-6">
-              <img
-                src={profile?.avatar || '/images/default-avatar.png'}
-                alt={profile?.name}
-                className="w-24 h-24 rounded-full border-4 border-white"
-              />
+              <div className="relative group">
+                <img
+                  src={avatarPreview || (profile?.avatar ? `http://localhost:5000${profile.avatar}` : '/images/default-avatar.png')}
+                  alt={profile?.name}
+                  className="w-24 h-24 rounded-full border-4 border-white object-cover"
+                />
+                {editing && (
+                  <label className="absolute inset-0 flex items-center justify-center bg-black bg-opacity-50 rounded-full cursor-pointer opacity-0 group-hover:opacity-100 transition-opacity">
+                    <Camera size={24} className="text-white" />
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleAvatarChange}
+                      className="hidden"
+                    />
+                  </label>
+                )}
+              </div>
               <div className="flex-1">
                 <div className="flex justify-between items-start">
                   <div>
@@ -136,6 +202,55 @@ const Profile = () => {
           <div className="p-8">
             {editing ? (
               <form onSubmit={handleSubmit} className="space-y-6">
+                {/* Profile Picture Upload Section */}
+                {avatarFile && (
+                  <div className="bg-blue-50 border border-blue-200 rounded-2xl p-4">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center space-x-4">
+                        <img
+                          src={avatarPreview}
+                          alt="Preview"
+                          className="w-16 h-16 rounded-full object-cover border-2 border-blue-300"
+                        />
+                        <div>
+                          <p className="text-sm font-medium text-gray-700">New profile picture selected</p>
+                          <p className="text-xs text-gray-500">{avatarFile.name}</p>
+                        </div>
+                      </div>
+                      <div className="flex space-x-2">
+                        <button
+                          type="button"
+                          onClick={handleAvatarUpload}
+                          disabled={uploadingAvatar}
+                          className="bg-primary-blue text-white px-4 py-2 rounded-2xl hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center space-x-2"
+                        >
+                          {uploadingAvatar ? (
+                            <>
+                              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                              <span>Uploading...</span>
+                            </>
+                          ) : (
+                            <>
+                              <Upload size={16} />
+                              <span>Upload</span>
+                            </>
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAvatarFile(null);
+                            setAvatarPreview(null);
+                          }}
+                          className="bg-gray-300 text-gray-700 px-4 py-2 rounded-2xl hover:bg-gray-400 transition-colors"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">Name</label>
                   <input

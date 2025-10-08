@@ -144,19 +144,27 @@ const Booking = () => {
                 />
                 <input
                   type="text"
-                  placeholder="Attendee User ID"
+                  placeholder="Attendee User ID (paste from user profile)"
                   value={formData.attendee}
                   onChange={(e) => setFormData({ ...formData, attendee: e.target.value })}
                   className="w-full p-3 border border-gray-300 rounded-2xl focus:ring-2 focus:ring-primary-blue"
                   required
                 />
-                <input
-                  type="datetime-local"
-                  value={formData.scheduledAt}
-                  onChange={(e) => setFormData({ ...formData, scheduledAt: e.target.value })}
-                  className="w-full p-3 border border-gray-300 rounded-2xl focus:ring-2 focus:ring-primary-blue"
-                  required
-                />
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Session Date & Time *
+                  </label>
+                  <input
+                    type="datetime-local"
+                    value={formData.scheduledAt}
+                    onChange={(e) => {
+                      console.log('Date selected:', e.target.value);
+                      setFormData({ ...formData, scheduledAt: e.target.value });
+                    }}
+                    className="w-full p-3 border border-gray-300 rounded-2xl focus:ring-2 focus:ring-primary-blue"
+                    required
+                  />
+                </div>
                 <input
                   type="number"
                   placeholder="Duration (minutes)"
