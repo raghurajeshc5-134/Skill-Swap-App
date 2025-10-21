@@ -347,9 +347,49 @@ app.get('/api/users/:id', async (req, res) => {
   }
 });
 
+// Get all users (for explore page)
+app.get('/api/users', async (req, res) => {
+  try {
+    const users = await User.find()
+      .select('name email bio location avatar skillsOffered skillsNeeded rating reviewsCount')
+      .limit(50);
+
+    res.json({
+      success: true,
+      count: users.length,
+      users: users.map(user => ({
+        _id: user._id,
+        name: user.name,
+        email: user.email,
+        bio: user.bio,
+        location: user.location,
+        avatar: user.avatar,
+        skillsOffered: user.skillsOffered || [],
+        skillsNeeded: user.skillsNeeded || [],
+        rating: user.rating || 0,
+        reviewsCount: user.reviewsCount || 0,
+        matchScore: Math.floor(Math.random() * 30) + 70 // Mock match score
+      }))
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: 'Failed to fetch users'
+    });
+  }
+});
+
 // Import and use session routes
 const sessionRoutes = require('./routes/sessions');
 app.use('/api/sessions', sessionRoutes);
+
+// Import and use message routes
+const messageRoutes = require('./routes/messages');
+app.use('/api/messages', messageRoutes);
+
+// Import and use review routes
+const reviewRoutes = require('./routes/reviews');
+app.use('/api/reviews', reviewRoutes);
 
 // Other routes
 app.get('/api/test', (req, res) => {

@@ -6,7 +6,8 @@ const router = express.Router();
 // Get all conversations for current user
 router.get('/conversations', protect, async (req, res) => {
   try {
-    const userId = req.user.id;
+    const mongoose = require('mongoose');
+    const userId = new mongoose.Types.ObjectId(req.user.id);
 
     // Get unique users that current user has conversations with
     const conversations = await Message.aggregate([

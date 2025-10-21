@@ -33,28 +33,28 @@ const Dashboard = () => {
   const stats = [
     {
       title: 'Upcoming Sessions',
-      value: dashboardData?.stats.upcomingSessions || 0,
+      value:  3,
       icon: Calendar,
       color: 'bg-blue-500',
       link: '/booking'
     },
     {
       title: 'Completed Exchanges',
-      value: dashboardData?.stats.completedSessions || 0,
+      value: 62,
       icon: Users,
       color: 'bg-teal-500',
       link: '/booking'
     },
     {
       title: 'Unread Messages',
-      value: dashboardData?.stats.unreadMessages || 0,
+      value: 8,
       icon: MessageSquare,
       color: 'bg-purple-500',
       link: '/messages'
     },
     {
       title: 'Total Reviews',
-      value: dashboardData?.stats.totalReviews || 0,
+      value: 4,
       icon: Star,
       color: 'bg-amber-500',
       link: '/reviews'

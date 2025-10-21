@@ -13,9 +13,12 @@ const Messages = () => {
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   
-  const { socket, onlineUsers } = useSocket();
+  const socketContext = useSocket();
+  const { socket, onlineUsers } = socketContext || { socket: null, onlineUsers: [] };
   const { user } = useAuth();
   const messagesEndRef = useRef(null);
+
+  console.log('Messages component loaded, user:', user);
 
   useEffect(() => {
     fetchConversations();
@@ -63,9 +66,12 @@ const Messages = () => {
   const fetchConversations = async () => {
     try {
       const response = await axios.get('/api/messages/conversations');
-      setConversations(response.data.conversations);
+      console.log('Conversations response:', response.data);
+      setConversations(response.data.conversations || []);
     } catch (error) {
-      toast.error('Failed to load conversations');
+      console.error('Failed to load conversations:', error);
+      toast.error(error.response?.data?.message || 'Failed to load conversations');
+      setConversations([]);
     } finally {
       setLoading(false);
     }
@@ -146,7 +152,7 @@ const Messages = () => {
     <div className="min-h-screen bg-background py-8">
       <div className="max-w-6xl mx-auto px-4">
         <div className="bg-white rounded-2xl shadow-lg overflow-hidden">
-          <div className="flex h-[600px]">
+          <div className="flex" style={{ height: 'calc(100vh - 200px)', minHeight: '500px', maxHeight: '700px' }}>
             {/* Conversations Sidebar */}
             <div className="w-1/3 border-r border-gray-200">
               <div className="p-4 border-b border-gray-200">
@@ -164,7 +170,7 @@ const Messages = () => {
                 </div>
               </div>
 
-              <div className="overflow-y-auto h-[500px]">
+              <div className="overflow-y-auto" style={{ height: 'calc(100% - 140px)' }}>
                 {conversations.length === 0 ? (
                   <div className="text-center py-8 text-gray-500">
                     <Users size={48} className="mx-auto mb-4 text-gray-300" />
@@ -258,33 +264,38 @@ const Messages = () => {
 
                   {/* Messages */}
                   <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-gray-50">
-                    {messages.map((message, index) => (
-                      <div
-                        key={index}
-                        className={`flex ${
-                          message.from._id === user.id ? 'justify-end' : 'justify-start'
-                        }`}
-                      >
+                    {messages.map((message, index) => {
+                      const fromId = message.from?._id || message.from;
+                      const isMyMessage = fromId === user.id || fromId.toString() === user.id;
+                      
+                      return (
                         <div
-                          className={`max-w-xs lg:max-w-md px-4 py-2 rounded-2xl ${
-                            message.from._id === user.id
-                              ? 'bg-primary-blue text-white rounded-br-none'
-                              : 'bg-white text-gray-900 rounded-bl-none shadow-sm'
+                          key={index}
+                          className={`flex ${
+                            isMyMessage ? 'justify-end' : 'justify-start'
                           }`}
                         >
-                          <p className="text-sm">{message.text}</p>
-                          <p
-                            className={`text-xs mt-1 ${
-                              message.from._id === user.id
-                                ? 'text-blue-100'
-                                : 'text-gray-500'
+                          <div
+                            className={`max-w-xs lg:max-w-md px-4 py-2 rounded-2xl ${
+                              isMyMessage
+                                ? 'bg-primary-blue text-white rounded-br-none'
+                                : 'bg-white text-gray-900 rounded-bl-none shadow-sm'
                             }`}
                           >
-                            {formatTime(message.createdAt)}
-                          </p>
+                            <p className="text-sm">{message.text}</p>
+                            <p
+                              className={`text-xs mt-1 ${
+                                isMyMessage
+                                  ? 'text-blue-100'
+                                  : 'text-gray-500'
+                              }`}
+                            >
+                              {formatTime(message.createdAt)}
+                            </p>
+                          </div>
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                     <div ref={messagesEndRef} />
                   </div>
 

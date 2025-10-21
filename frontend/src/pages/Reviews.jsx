@@ -7,6 +7,7 @@ import toast from 'react-hot-toast';
 const Reviews = () => {
   const [reviews, setReviews] = useState([]);
   const [userReviews, setUserReviews] = useState([]);
+  const [completedSessions, setCompletedSessions] = useState([]);
   const [activeTab, setActiveTab] = useState('received');
   const [loading, setLoading] = useState(true);
   const [showReviewForm, setShowReviewForm] = useState(false);
@@ -21,6 +22,12 @@ const Reviews = () => {
   useEffect(() => {
     fetchReviews();
   }, [activeTab]);
+
+  useEffect(() => {
+    if (showReviewForm) {
+      fetchCompletedSessions();
+    }
+  }, [showReviewForm]);
 
   const fetchReviews = async () => {
     try {
@@ -39,6 +46,16 @@ const Reviews = () => {
     }
   };
 
+  const fetchCompletedSessions = async () => {
+    try {
+      const response = await axios.get('/api/sessions/my-sessions');
+      const completed = response.data.sessions.filter(s => s.status === 'completed');
+      setCompletedSessions(completed);
+    } catch (error) {
+      console.error('Failed to load completed sessions:', error);
+    }
+  };
+
   const submitReview = async (e) => {
     e.preventDefault();
     try {
@@ -53,7 +70,21 @@ const Reviews = () => {
       });
       fetchReviews();
     } catch (error) {
-      toast.error('Failed to submit review');
+      toast.error(error.response?.data?.message || 'Failed to submit review');
+    }
+  };
+
+  const handleSessionSelect = (e) => {
+    const sessionId = e.target.value;
+    const session = completedSessions.find(s => s._id === sessionId);
+    if (session) {
+      // Determine who to review (the other person in the session)
+      const revieweeId = session.host._id === user.id ? session.attendee._id : session.host._id;
+      setReviewForm({
+        ...reviewForm,
+        session: sessionId,
+        reviewee: revieweeId
+      });
     }
   };
 
@@ -86,6 +117,7 @@ const Reviews = () => {
             type={interactive ? "button" : "button"}
             onClick={interactive ? () => onRatingChange(star) : undefined}
             className={interactive ? "focus:outline-none" : ""}
+            disabled={!interactive}
           >
             <Star
               size={20}
@@ -137,26 +169,26 @@ const Reviews = () => {
               <h2 className="text-xl font-semibold mb-4">Leave a Review</h2>
               <form onSubmit={submitReview} className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">User ID to Review</label>
-                  <input
-                    type="text"
-                    value={reviewForm.reviewee}
-                    onChange={(e) => setReviewForm({ ...reviewForm, reviewee: e.target.value })}
-                    className="w-full p-3 border border-gray-300 rounded-2xl focus:ring-2 focus:ring-primary-blue"
-                    placeholder="Enter user ID"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Session ID</label>
-                  <input
-                    type="text"
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Select Completed Session</label>
+                  <select
                     value={reviewForm.session}
-                    onChange={(e) => setReviewForm({ ...reviewForm, session: e.target.value })}
+                    onChange={handleSessionSelect}
                     className="w-full p-3 border border-gray-300 rounded-2xl focus:ring-2 focus:ring-primary-blue"
-                    placeholder="Enter session ID"
                     required
-                  />
+                  >
+                    <option value="">-- Select a session --</option>
+                    {completedSessions.map((session) => {
+                      const otherPerson = session.host._id === user.id ? session.attendee : session.host;
+                      return (
+                        <option key={session._id} value={session._id}>
+                          {session.title} - with {otherPerson.name} ({session.skill})
+                        </option>
+                      );
+                    })}
+                  </select>
+                  {completedSessions.length === 0 && (
+                    <p className="text-sm text-gray-500 mt-2">No completed sessions available to review</p>
+                  )}
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">Rating</label>

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { Search, Filter, MapPin, Star, Users, Calendar, MessageCircle, BookOpen } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import toast from 'react-hot-toast';
 
 const Explore = () => {
   const [matches, setMatches] = useState([]);
@@ -11,6 +12,9 @@ const Explore = () => {
     location: '',
     onlineOnly: false
   });
+  const [showMessageModal, setShowMessageModal] = useState(false);
+  const [selectedUser, setSelectedUser] = useState(null);
+  const [messageText, setMessageText] = useState('');
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -19,80 +23,20 @@ const Explore = () => {
 
   const fetchMatches = async () => {
     try {
-      // Mock data - replace with your actual API call
-      const mockMatches = [
-        {
-          _id: '1',
-          name: 'Sarah Johnson',
-          avatar: '/images/default-avatar.png',
-          rating: 4.8,
-          reviewsCount: 24,
-          location: 'New York, NY',
-          skillsOffered: [
-            { skill: 'Web Development', category: 'Technology', level: 'Expert' },
-            { skill: 'JavaScript', category: 'Technology', level: 'Expert' },
-            { skill: 'UI/UX Design', category: 'Design', level: 'Intermediate' },
-            { skill: 'React', category: 'Technology', level: 'Advanced' }
-          ],
-          skillsNeeded: [
-            { skill: 'Photography', category: 'Arts', level: 'Beginner' },
-            { skill: 'Spanish', category: 'Language', level: 'Intermediate' }
-          ],
-          matchScore: 92,
-          bio: 'Full-stack developer with 5+ years of experience. Passionate about teaching and learning new skills.',
-          availability: 'Weekends',
-          teachingStyle: 'Hands-on projects',
-          learningGoals: 'Want to learn photography for travel blogging'
-        },
-        {
-          _id: '2',
-          name: 'Mike Chen',
-          avatar: '/images/default-avatar.png',
-          rating: 4.6,
-          reviewsCount: 18,
-          location: 'San Francisco, CA',
-          skillsOffered: [
-            { skill: 'Photography', category: 'Arts', level: 'Expert' },
-            { skill: 'Photo Editing', category: 'Arts', level: 'Advanced' },
-            { skill: 'Digital Marketing', category: 'Business', level: 'Intermediate' }
-          ],
-          skillsNeeded: [
-            { skill: 'Web Development', category: 'Technology', level: 'Beginner' },
-            { skill: 'Data Analysis', category: 'Technology', level: 'Intermediate' }
-          ],
-          matchScore: 85,
-          bio: 'Professional photographer turned digital marketer. Love sharing knowledge about visual storytelling.',
-          availability: 'Evenings',
-          teachingStyle: 'Practical sessions with feedback',
-          learningGoals: 'Want to build my portfolio website'
-        },
-        {
-          _id: '3',
-          name: 'Emily Rodriguez',
-          avatar: '/images/default-avatar.png',
-          rating: 4.9,
-          reviewsCount: 32,
-          location: 'Chicago, IL',
-          skillsOffered: [
-            { skill: 'Spanish', category: 'Language', level: 'Native' },
-            { skill: 'Cooking', category: 'Lifestyle', level: 'Expert' },
-            { skill: 'Yoga', category: 'Fitness', level: 'Advanced' }
-          ],
-          skillsNeeded: [
-            { skill: 'Graphic Design', category: 'Design', level: 'Beginner' },
-            { skill: 'Social Media', category: 'Marketing', level: 'Intermediate' }
-          ],
-          matchScore: 78,
-          bio: 'Language teacher and wellness enthusiast. Believe in the power of skill exchange.',
-          availability: 'Flexible',
-          teachingStyle: 'Interactive and conversational',
-          learningGoals: 'Want to create engaging social media content'
+      // Try to fetch real users from API
+      try {
+        const response = await axios.get('/api/users');
+        if (response.data.users && response.data.users.length > 0) {
+          setMatches(response.data.users);
+          setLoading(false);
+          return;
         }
-      ];
-      setMatches(mockMatches);
-      // Uncomment for real API call:
-      // const response = await axios.get('/api/users/match/skills');
-      // setMatches(response.data.matches);
+      } catch (apiError) {
+        console.log('API not available, using mock data');
+      }
+      
+      // No users found
+      setMatches([]);
     } catch (error) {
       console.error('Error fetching matches:', error);
     } finally {
@@ -106,6 +50,27 @@ const Explore = () => {
 
   const handleProfileClick = (profileId) => {
     navigate(`/profile/${profileId}`);
+  };
+
+  const handleSendMessage = async () => {
+    if (!messageText.trim()) {
+      toast.error('Please enter a message');
+      return;
+    }
+
+    try {
+      await axios.post('/api/messages', {
+        to: selectedUser._id,
+        text: messageText
+      });
+      toast.success('Message sent successfully!');
+      setShowMessageModal(false);
+      setMessageText('');
+      setSelectedUser(null);
+      navigate('/messages');
+    } catch (error) {
+      toast.error('Failed to send message');
+    }
   };
 
   const filteredMatches = matches.filter(match => {
@@ -267,7 +232,9 @@ const Explore = () => {
                       className="bg-primary-blue text-white p-2 rounded-full hover:bg-blue-700 transition-colors"
                       onClick={(e) => {
                         e.stopPropagation();
-                        // Handle connect action
+                        setSelectedUser(match);
+                        setMessageText(`Hi ${match.name}! I'd like to connect and discuss skill exchange opportunities.`);
+                        setShowMessageModal(true);
                       }}
                     >
                       <MessageCircle size={16} />
@@ -284,6 +251,40 @@ const Explore = () => {
             <Users size={48} className="mx-auto text-gray-400 mb-4" />
             <h3 className="text-lg font-medium text-gray-900 mb-2">No matches found</h3>
             <p className="text-gray-600">Try adjusting your filters to find more skill partners.</p>
+          </div>
+        )}
+
+        {/* Message Modal */}
+        {showMessageModal && selectedUser && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+            <div className="bg-white rounded-2xl p-6 w-full max-w-md">
+              <h2 className="text-xl font-semibold mb-4">Send Message to {selectedUser.name}</h2>
+              <textarea
+                value={messageText}
+                onChange={(e) => setMessageText(e.target.value)}
+                placeholder="Type your message..."
+                className="w-full p-3 border border-gray-300 rounded-2xl focus:ring-2 focus:ring-primary-blue mb-4"
+                rows="4"
+              />
+              <div className="flex space-x-4">
+                <button
+                  onClick={handleSendMessage}
+                  className="flex-1 bg-primary-blue text-white py-3 rounded-2xl hover:bg-blue-700 transition-colors"
+                >
+                  Send Message
+                </button>
+                <button
+                  onClick={() => {
+                    setShowMessageModal(false);
+                    setSelectedUser(null);
+                    setMessageText('');
+                  }}
+                  className="flex-1 bg-gray-300 text-gray-700 py-3 rounded-2xl hover:bg-gray-400 transition-colors"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
           </div>
         )}
       </div>
