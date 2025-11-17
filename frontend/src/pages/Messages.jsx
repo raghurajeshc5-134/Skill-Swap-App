@@ -4,6 +4,7 @@ import { useAuth } from '../contexts/AuthContext';
 import axios from 'axios';
 import { Send, Search, Users, Circle } from 'lucide-react';
 import toast from 'react-hot-toast';
+import UserAvatar from '../components/UserAvatar';
 
 const Messages = () => {
   const [conversations, setConversations] = useState([]);
@@ -129,6 +130,7 @@ const Messages = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
+
   const isUserOnline = (userId) => {
     return onlineUsers.includes(userId);
   };
@@ -188,11 +190,7 @@ const Messages = () => {
                     >
                       <div className="flex items-center space-x-3">
                         <div className="relative">
-                          <img
-                            src={conversation.user.avatar || '/images/default-avatar.png'}
-                            alt={conversation.user.name}
-                            className="w-12 h-12 rounded-full"
-                          />
+                          <UserAvatar user={conversation.user} size={12} />
                           {isUserOnline(conversation.user._id) && (
                             <Circle 
                               size={12} 
@@ -238,11 +236,7 @@ const Messages = () => {
                   <div className="p-4 border-b border-gray-200">
                     <div className="flex items-center space-x-3">
                       <div className="relative">
-                        <img
-                          src={selectedConversation.avatar || '/images/default-avatar.png'}
-                          alt={selectedConversation.name}
-                          className="w-10 h-10 rounded-full"
-                        />
+                        <UserAvatar user={selectedConversation} size={10} />
                         {isUserOnline(selectedConversation._id) && (
                           <Circle 
                             size={10} 

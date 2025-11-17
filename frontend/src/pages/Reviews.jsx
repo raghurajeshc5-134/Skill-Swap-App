@@ -3,6 +3,7 @@ import { useAuth } from '../contexts/AuthContext';
 import axios from 'axios';
 import { Star, User, Calendar, Trash2, Plus } from 'lucide-react';
 import toast from 'react-hot-toast';
+import UserAvatar from '../components/UserAvatar';
 
 const Reviews = () => {
   const [reviews, setReviews] = useState([]);
@@ -275,11 +276,7 @@ const Reviews = () => {
                     <div key={review._id} className="border-b border-gray-100 pb-6 last:border-b-0 last:pb-0">
                       <div className="flex items-start justify-between mb-3">
                         <div className="flex items-center space-x-3">
-                          <img
-                            src={review.reviewer.avatar || '/images/default-avatar.png'}
-                            alt={review.reviewer.name}
-                            className="w-10 h-10 rounded-full"
-                          />
+                          <UserAvatar user={review.reviewer} size={10} />
                           <div>
                             <h3 className="font-semibold text-text-dark">{review.reviewer.name}</h3>
                             {renderStars(review.rating)}
@@ -321,11 +318,7 @@ const Reviews = () => {
                     <div key={review._id} className="border-b border-gray-100 pb-6 last:border-b-0 last:pb-0">
                       <div className="flex items-start justify-between mb-3">
                         <div className="flex items-center space-x-3">
-                          <img
-                            src={review.reviewee.avatar || '/images/default-avatar.png'}
-                            alt={review.reviewee.name}
-                            className="w-10 h-10 rounded-full"
-                          />
+                          <UserAvatar user={review.reviewee} size={10} />
                           <div>
                             <h3 className="font-semibold text-text-dark">{review.reviewee.name}</h3>
                             {renderStars(review.rating)}

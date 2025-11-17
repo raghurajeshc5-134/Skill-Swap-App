@@ -3,6 +3,7 @@ import axios from 'axios';
 import { Search, Filter, MapPin, Star, Users, Calendar, MessageCircle, BookOpen } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
+import UserAvatar from '../components/UserAvatar';
 
 const Explore = () => {
   const [matches, setMatches] = useState([]);
@@ -156,11 +157,9 @@ const Explore = () => {
             >
               <div className="p-6">
                 <div className="flex items-center space-x-4 mb-4">
-                  <img 
-                    src={match.avatar || '/images/default-avatar.png'} 
-                    alt={match.name}
-                    className="w-16 h-16 rounded-full border-2 border-primary-teal"
-                  />
+                  <div className="w-16 h-16 rounded-full border-2 border-primary-teal overflow-hidden">
+                    <UserAvatar user={match} size={16} className="w-full h-full" />
+                  </div>
                   <div className="flex-1">
                     <h3 className="text-lg font-semibold text-text-dark">{match.name}</h3>
                     <div className="flex items-center space-x-1 text-amber-500">

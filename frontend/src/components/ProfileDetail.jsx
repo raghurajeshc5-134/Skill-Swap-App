@@ -1,14 +1,21 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
-import { ArrowLeft, Star, MapPin, Calendar, MessageCircle, BookOpen, Target, Users, Clock } from 'lucide-react';
+import { ArrowLeft, Star, MapPin, Calendar, MessageCircle, BookOpen, Target, Users, Clock, X } from 'lucide-react';
+import { toast } from 'react-hot-toast';
+import UserAvatar from './UserAvatar';
+import { useAuth } from '../contexts/AuthContext';
 
 const ProfileDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { user: currentUser } = useAuth();
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('skills');
+  const [showMessageModal, setShowMessageModal] = useState(false);
+  const [messageText, setMessageText] = useState('');
+  const [sending, setSending] = useState(false);
 
   useEffect(() => {
     fetchProfile();
@@ -16,42 +23,16 @@ const ProfileDetail = () => {
 
   const fetchProfile = async () => {
     try {
-      // Mock data - replace with your actual API call
-      const mockProfile = {
-        _id: id,
-        name: 'Sarah Johnson',
-        avatar: '/images/default-avatar.png',
-        rating: 4.8,
-        reviewsCount: 24,
-        location: 'New York, NY',
-        bio: 'Full-stack developer with 5+ years of experience. Passionate about teaching and learning new skills. I believe in hands-on learning and practical projects.',
-        skillsOffered: [
-          { skill: 'Web Development', category: 'Technology', level: 'Expert', description: 'Full-stack web development including frontend and backend' },
-          { skill: 'JavaScript', category: 'Technology', level: 'Expert', description: 'Modern JavaScript, ES6+, frameworks and libraries' },
-          { skill: 'React', category: 'Technology', level: 'Advanced', description: 'React hooks, context, and modern best practices' },
-          { skill: 'UI/UX Design', category: 'Design', level: 'Intermediate', description: 'User interface design principles and prototyping' },
-          { skill: 'Node.js', category: 'Technology', level: 'Advanced', description: 'Server-side JavaScript development' }
-        ],
-        skillsNeeded: [
-          { skill: 'Photography', category: 'Arts', level: 'Beginner', description: 'Want to learn basic photography for travel blogging' },
-          { skill: 'Spanish', category: 'Language', level: 'Intermediate', description: 'Conversational Spanish for travel and communication' }
-        ],
-        matchScore: 92,
-        availability: 'Weekends and weekday evenings',
-        teachingStyle: 'Project-based learning with real-world examples',
-        learningGoals: 'I want to learn photography to document my travels and Spanish to communicate better during my trips.',
-        experience: '5+ years in web development, 2 years teaching programming',
-        reviews: [
-          { user: 'John D.', rating: 5, comment: 'Sarah is an amazing teacher! Very patient and knowledgeable.', date: '2024-01-15' },
-          { user: 'Maria S.', rating: 4.5, comment: 'Great coding sessions. Learned a lot about React best practices.', date: '2024-01-08' }
-        ]
-      };
-      setProfile(mockProfile);
-      // Uncomment for real API call:
-      // const response = await axios.get(`/api/users/profile/${id}`);
-      // setProfile(response.data);
+      const response = await axios.get(`/api/users/${id}`);
+      setProfile({
+        ...response.data.user,
+        skillsOffered: response.data.user.skillsOffered || [],
+        skillsNeeded: response.data.user.skillsNeeded || [],
+        reviews: response.data.user.reviews || []
+      });
     } catch (error) {
       console.error('Error fetching profile:', error);
+      toast.error('Failed to load profile');
     } finally {
       setLoading(false);
     }
@@ -81,6 +62,50 @@ const ProfileDetail = () => {
     );
   }
 
+  const handleSendMessage = async (e) => {
+    e.preventDefault();
+    
+    if (!messageText.trim()) {
+      toast.error('Please enter a message');
+      return;
+    }
+
+    if (!profile) {
+      toast.error('Recipient information not available');
+      return;
+    }
+
+    setSending(true);
+    
+    try {
+      // Include recipient's name and email in the message
+      const recipientInfo = [
+        `To: ${profile.name || 'User'}`,
+        profile.email ? `Email: ${profile.email}` : ''
+      ].filter(Boolean).join('\n');
+      
+      const messageWithHeader = `${recipientInfo}\n\n${messageText.trim()}`;
+      
+      await axios.post('/api/messages', {
+        to: profile._id,
+        text: messageWithHeader,
+        recipientEmail: profile.email || ''
+      });
+      
+      toast.success('Message sent successfully!');
+      setShowMessageModal(false);
+      setMessageText('');
+      
+      // Navigate to messages with the conversation selected
+      navigate(`/messages?user=${profile._id}`);
+    } catch (error) {
+      console.error('Error sending message:', error);
+      toast.error(error.response?.data?.message || 'Failed to send message');
+    } finally {
+      setSending(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-background py-8">
       <div className="max-w-4xl mx-auto px-4">
@@ -96,11 +121,9 @@ const ProfileDetail = () => {
         {/* Profile Header */}
         <div className="bg-white rounded-2xl shadow-lg p-6 mb-6">
           <div className="flex flex-col md:flex-row items-start space-y-4 md:space-y-0 md:space-x-6">
-            <img 
-              src={profile.avatar || '/images/default-avatar.png'} 
-              alt={profile.name}
-              className="w-24 h-24 rounded-full border-4 border-primary-teal"
-            />
+            <div className="w-24 h-24 rounded-full border-4 border-white overflow-hidden">
+              <UserAvatar user={profile} size={24} className="w-full h-full" />
+            </div>
             <div className="flex-1">
               <div className="flex flex-col md:flex-row md:items-center md:justify-between">
                 <div>
@@ -253,14 +276,77 @@ const ProfileDetail = () => {
 
         {/* Action Buttons */}
         <div className="flex space-x-4">
-          <button className="flex-1 bg-primary-blue text-white py-3 rounded-2xl hover:bg-blue-700 transition-colors font-medium flex items-center justify-center space-x-2">
+          <button 
+            onClick={() => setShowMessageModal(true)}
+            className="flex-1 bg-primary-blue text-white py-3 rounded-2xl hover:bg-blue-700 transition-colors font-medium flex items-center justify-center space-x-2"
+            disabled={!currentUser}
+          >
             <MessageCircle size={20} />
             <span>Send Message</span>
           </button>
-          <button className="flex-1 bg-primary-teal text-white py-3 rounded-2xl hover:bg-teal-600 transition-colors font-medium">
+          <button 
+            className="flex-1 bg-primary-teal text-white py-3 rounded-2xl hover:bg-teal-600 transition-colors font-medium"
+            disabled={!currentUser}
+          >
             Propose Skill Exchange
           </button>
         </div>
+
+        {/* Message Modal */}
+        {showMessageModal && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+            <div className="bg-white rounded-2xl w-full max-w-md">
+              <div className="p-4 border-b border-gray-200 flex justify-between items-center">
+                <h3 className="text-lg font-semibold">Send Message to {profile?.name}</h3>
+                <button 
+                  onClick={() => {
+                    setShowMessageModal(false);
+                    setMessageText('');
+                  }}
+                  className="text-gray-500 hover:text-gray-700"
+                >
+                  <X size={24} />
+                </button>
+              </div>
+              <div className="p-4">
+                <form onSubmit={handleSendMessage}>
+                  <textarea
+                    value={messageText}
+                    onChange={(e) => setMessageText(e.target.value)}
+                    placeholder={`Write a message to ${profile?.name}...`}
+                    className="w-full p-3 border border-gray-300 rounded-2xl focus:ring-2 focus:ring-primary-blue focus:border-transparent mb-4"
+                    rows={4}
+                    disabled={sending}
+                  />
+                  <div className="flex justify-end space-x-3">
+                    <button
+                      type="button"
+                      onClick={() => setShowMessageModal(false)}
+                      className="px-4 py-2 border border-gray-300 rounded-2xl text-gray-700 hover:bg-gray-100 transition-colors"
+                      disabled={sending}
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      className="px-4 py-2 bg-primary-blue text-white rounded-2xl hover:bg-blue-700 transition-colors flex items-center"
+                      disabled={sending || !messageText.trim()}
+                    >
+                      {sending ? (
+                        <>
+                          <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                          Sending...
+                        </>
+                      ) : (
+                        'Send Message'
+                      )}
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

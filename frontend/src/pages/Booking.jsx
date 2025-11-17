@@ -257,16 +257,22 @@ const Booking = () => {
                         Host: {session.host.name} {session.host._id === user.id && '(You)'}
                       </span>
                     </div>
-                    <div className="flex items-center">
-                      <img
-                        src={session.attendee.avatar || '/images/default-avatar.png'}
-                        alt={session.attendee.name}
-                        className="w-8 h-8 rounded-full mr-2"
-                      />
-                      <span className="text-sm text-gray-600">
-                        Attendee: {session.attendee.name} {session.attendee._id === user.id && '(You)'}
-                      </span>
-                    </div>
+                    {session.attendee ? (
+                      <div className="flex items-center">
+                        <img
+                          src={session.attendee.avatar || '/images/default-avatar.png'}
+                          alt={session.attendee.name}
+                          className="w-8 h-8 rounded-full mr-2"
+                        />
+                        <span className="text-sm text-gray-600">
+                          Attendee: {session.attendee.name} {session.attendee._id === user?.id && '(You)'}
+                        </span>
+                      </div>
+                    ) : (
+                      <div className="text-sm text-gray-500">
+                        Attendee: User not found
+                      </div>
+                    )}
                   </div>
 
                   <div className="flex space-x-2">
